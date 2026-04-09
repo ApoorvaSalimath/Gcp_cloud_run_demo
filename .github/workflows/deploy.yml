@@ -1,0 +1,46 @@
+name: Deploy to Cloud Run (No Docker)
+
+on:
+  push:
+    branches:
+      - dev
+      - prod
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  REGION: ${{ secrets.GCP_REGION }}
+  SERVICE: cloudrun-service
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy directly from source (DEV)
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          gcloud run deploy cloudrun-dev \
+            --source . \
+            --region $REGION \
+            --platform managed \
+            --allow-unauthenticated
+
+      - name: Deploy directly from source (PROD)
+        if: github.ref == 'refs/heads/prod'
+        run: |
+          gcloud run deploy cloudrun-prod \
+            --source . \
+            --region $REGION \
+            --platform managed \
+            --allow-unauthenticated
